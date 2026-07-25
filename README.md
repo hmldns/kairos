@@ -1,7 +1,10 @@
 # kairos
 
 A focus timer you set by spinning a dial, built for a small always-on
-touchscreen.
+touchscreen. It is a Wayland app for [Hyprland](https://hypr.land), the tiling
+compositor — which is also what decides where its window goes — and it takes
+its palette from whichever [Omarchy](https://omarchy.org) theme you are
+running, following along when you switch.
 
 ![kairos](demo/kairos.gif)
 
@@ -24,9 +27,9 @@ touchscreen.
 - **Sound is synthesised, not sampled.** A detent click per graduation while
   you dial, a deeper one on the labelled ones, and the chime — all generated at
   startup, so there are no audio files.
-- **Follows your Omarchy theme.** Colours come from the current theme and
-  reload when you switch it — no restart. There is a built-in fallback, and any
-  colour can be pinned.
+- **Themed by Omarchy.** It reads the active theme's palette and reloads on
+  `omarchy-theme-set`, with no restart. Without Omarchy there is a built-in
+  fallback, and any colour can be pinned in the config.
 - **One binary.** Fonts are embedded too, so there is nothing else to install.
   Where the window *lands* is a Hyprland window rule, not something the app
   decides.
