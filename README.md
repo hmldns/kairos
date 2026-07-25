@@ -2,7 +2,8 @@
 
 A focus timer you set by spinning a dial, built for a small always-on
 touchscreen. [Hyprland](https://hypr.land) places the window; the colours come
-from your [Omarchy](https://omarchy.org) theme.
+from your [Omarchy](https://omarchy.org) theme. The rules that land it on the
+touchscreen at launch ship with it — `make install-hypr`.
 
 ![kairos](demo/kairos.gif)
 
@@ -29,8 +30,8 @@ from your [Omarchy](https://omarchy.org) theme.
   `omarchy-theme-set`, with no restart. Without Omarchy there is a built-in
   fallback, and any colour can be pinned in the config.
 - **One binary.** Fonts are embedded too, so there is nothing else to install.
-  Where the window *lands* is a Hyprland window rule, not something the app
-  decides.
+  Where the window *lands* is a Hyprland window rule rather than something the
+  app decides — the rule is shipped, in Omarchy's own per-app layout.
 
 <!-- Drop the photo at demo/edge.jpg and uncomment:
 ![kairos on the XENEON EDGE](demo/edge.jpg)
