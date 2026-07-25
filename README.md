@@ -1,13 +1,12 @@
 # kairos
 
-A focus timer whose dial is a graduated card that rotates under a fixed index,
-clicking past each graduation as you spin it.
+A focus timer you set by spinning a dial, built for a small always-on
+touchscreen.
 
 ![kairos](demo/kairos.gif)
 
-- **Set the time by spinning the card.** Drag the graduated ring and it turns
-  under the index at twelve o'clock; the reading is whatever sits under it.
-  Every graduation gives a detent click, majors a deeper one.
+- **Spin to set.** Drag the ring and the scale turns under a fixed pointer;
+  whatever sits under it is the time.
 - **Built for a touchscreen.** Each region owns one gesture — the ring spins,
   the centre taps to start and holds to reset, everywhere else swipes between
   pages. Targets are finger-sized, and the layout is derived from a single
@@ -20,14 +19,17 @@ clicking past each graduation as you spin it.
   centre resets, with an arc that shows it coming.
 - **Repeats if you want one.** `--repeat 25m/5m --rounds 4` alternates work and
   rest and stops after four. `--start` and `--until` are one-shot.
-- **Says when it is done.** A chime that repeats until dismissed, and a
-  full-window flash meant to be read from across a room.
+- **Hard to miss when it ends.** A chime that repeats until you dismiss it, and
+  a full-window flash meant to be read from across a room.
+- **Sound is synthesised, not sampled.** A detent click per graduation while
+  you dial, a deeper one on the labelled ones, and the chime — all generated at
+  startup, so there are no audio files.
 - **Follows your Omarchy theme.** Colours come from the current theme and
   reload when you switch it — no restart. There is a built-in fallback, and any
   colour can be pinned.
-- **One binary.** Fonts are embedded and every sound is synthesised at startup,
-  so there is nothing else to install. Where the window *lands* is a Hyprland
-  window rule, not something the app decides.
+- **One binary.** Fonts are embedded too, so there is nothing else to install.
+  Where the window *lands* is a Hyprland window rule, not something the app
+  decides.
 
 <!-- Drop the photo at demo/edge.jpg and uncomment:
 ![kairos on the XENEON EDGE](demo/edge.jpg)
