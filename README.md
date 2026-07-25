@@ -5,10 +5,6 @@ clicking past each graduation as you spin it.
 
 ![kairos](demo/kairos.gif)
 
-<!-- Photo of the timer on the XENEON EDGE goes here:
-![kairos on the XENEON EDGE](demo/edge.jpg)
--->
-
 - **Set the time by spinning the card.** Drag the graduated ring and it turns
   under the index at twelve o'clock; the reading is whatever sits under it.
   Every graduation gives a detent click, majors a deeper one.
@@ -32,6 +28,10 @@ clicking past each graduation as you spin it.
 - **One binary.** Fonts are embedded and every sound is synthesised at startup,
   so there is nothing else to install. Where the window *lands* is a Hyprland
   window rule, not something the app decides.
+
+<!-- Drop the photo at demo/edge.jpg and uncomment:
+![kairos on the XENEON EDGE](demo/edge.jpg)
+-->
 
 ```
 make          # or: cargo build --release
