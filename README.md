@@ -4,6 +4,8 @@ A touch focus timer built around a **rotating graduated dial** — a compass car
 that spins under a fixed index, clicking past minute and second graduations like
 a radio tuner, then counting back down through the range you selected.
 
+![kairos](demo/kairos.gif)
+
 Built for a small always-on touchscreen (developed against a Corsair XENEON EDGE
 strip on Hyprland), but it is an ordinary resizable window and works anywhere.
 

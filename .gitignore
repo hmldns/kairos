@@ -1,8 +1,9 @@
 # Build output. 2.5 GB of it — the one thing that must never be committed.
 /target/
 
-# Recording scratch. Frames land in $XDG_RUNTIME_DIR, but older runs of the
-# demo script wrote them here.
+# Recording scratch. The mp4 is the intermediate the GIF is cut from; only the
+# GIF is worth versioning. Frames land in $XDG_RUNTIME_DIR.
+/demo/*.mp4
 /demo/.frames/
 
 # Editor and OS droppings
