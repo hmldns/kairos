@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=kairos
+GenericName=Focus Timer
+Comment=Touch focus timer with a rotating graduated dial
+Exec=kairos
+Icon=alarm-symbolic
+Terminal=false
+Categories=Utility;Clock;
+Keywords=timer;focus;pomodoro;countdown;
+StartupNotify=false
+StartupWMClass=kairos

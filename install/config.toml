@@ -1,0 +1,60 @@
+# kairos — touch focus timer
+#
+# This is the shipped default configuration. Every key is optional; delete a
+# line to fall back to the built-in default.
+#
+# kairos reads, in order, with each layer overriding the one before:
+#
+#   1. built-in defaults (compiled in, so it always runs)
+#   2. /etc/kairos/config.toml     <- system-wide, this file when installed there
+#   3. ~/.config/kairos/config.toml <- per-user
+#   4. command-line flags
+#
+# Layers are merged key by key, so a user file only needs the keys it changes.
+# `kairos --print-config` shows the result of the merge.
+
+[window]
+# Initial surface size in logical pixels — the only window property kairos sets
+# for itself. On a display at scale 1.6 with ~7.1 physical px/mm, 444 logical px
+# is very close to 100 mm wide. A tiled window is resized by the layout
+# immediately; this only sticks when the compositor floats it.
+#
+# WHERE the window lands is not configured here. That is the compositor's job:
+#   ~/.config/hypr/apps/kairos.conf     (install it with `make install-hypr`)
+# An app reaching into Hyprland to move itself races the window map, needs a
+# retry loop, and duplicates what window rules already do declaratively.
+width  = 444
+height = 450
+
+[sound]
+mute   = false
+volume = 0.8          # master, 0.0 - 1.0
+
+# Per-sound gain, applied on top of `volume`.
+click_minor = 0.5     # detent, one per minor graduation while dialing
+click_major = 0.7     # deeper notch on labelled graduations
+tick        = 0.22    # once per second while a timer runs
+chime       = 0.9     # the alarm
+
+tick_while_running = false  # per-second tick during a countdown
+
+[theme]
+# Follow the current Omarchy theme (~/.config/omarchy/current/theme/colors.toml)
+# and hot-reload when it changes. Any explicit colour below wins over it.
+follow_omarchy = true
+# background = "#0a0a0a"
+# foreground = "#FFF5EE"
+# accent     = "#8FECD5"
+# accent2    = "#7cf0ef"
+# alert      = "#D35F5F"
+# dim        = "#646d7a"
+
+[dial]
+# Upper limit of the dial, in minutes. There is no hard ceiling — set whatever
+# you like. Rendering costs the same at any range (the card only ever draws the
+# graduations inside its fade window), and the dial coarsens as you wind past
+# 90 min, 6 h, 24 h and 5 days, so the whole 999 h is a handful of turns of
+# the finger while timers under 90 min keep 1-minute precision.
+max_minutes = 59940   # 999 h
+presets     = [5, 10, 15, 25, 45, 60, 90, 120]
+idle_fps    = 10.0    # frame rate on the clock page when nothing is running

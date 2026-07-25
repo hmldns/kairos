@@ -1,0 +1,21 @@
+# Build output. 2.5 GB of it — the one thing that must never be committed.
+/target/
+
+# Recording scratch. Frames land in $XDG_RUNTIME_DIR, but older runs of the
+# demo script wrote them here.
+/demo/.frames/
+
+# Editor and OS droppings
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store
+
+# Anything the shell drops next to the source
+*.log
+*.orig
+*.rej
+core
+perf.data*
