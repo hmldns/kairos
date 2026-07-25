@@ -7,13 +7,21 @@ a radio tuner, then counting back down through the range you selected.
 Built for a small always-on touchscreen (developed against a Corsair XENEON EDGE
 strip on Hyprland), but it is an ordinary resizable window and works anywhere.
 
+**It follows your Omarchy theme.** The palette comes from
+`~/.config/omarchy/current/theme/colors.toml` and reloads the moment you run
+`omarchy-theme-set` — no restart, nothing to configure. Without Omarchy it
+falls back to a built-in palette, and any colour can be pinned in the config.
+
 ```
-cargo build --release
-./target/release/kairos
+make          # or: cargo build --release
+make install  # ~/.local/bin, plus a seeded config
 ```
 
-Single self-contained binary. Fonts are embedded; every sound is synthesised
+Single self-contained binary. Fonts are embedded and every sound is synthesised
 from arithmetic at startup, so there are no asset files to install.
+
+Where the window *lands* is deliberately not the app's business — that is a
+Hyprland window rule, installed with `make install-hypr`.
 
 ---
 
@@ -157,27 +165,44 @@ expanding shockwave ring, sized to be read across a room.
 
 ## Configuration
 
-`~/.config/kairos/config.toml`, written with comments on first run. Everything
-is optional.
+Three layers, each overriding the one before, **deep-merged as TOML** so a file
+that sets one key keeps everything underneath it:
+
+| | |
+|---|---|
+| built-in defaults | compiled in, so it runs with no files at all |
+| `/etc/kairos/config.toml` | machine-wide — what `make install-system` writes |
+| `~/.config/kairos/config.toml` | yours; seeded on first run, never overwritten |
+| command-line flags | last word |
+
+`kairos --print-config` prints the result of the merge, and `--config PATH`
+substitutes a different user layer. Every key is optional.
 
 ```toml
 [window]
-# The only window property kairos sets. Placement lives in the Hyprland rules.
-width  = 444
+# The only window property kairos sets for itself. WHERE it lands is a window
+# rule — see below.
+width  = 444          # logical px; ~100 mm on a 180 DPI panel at scale 1.6
 height = 450
 
 [sound]
-volume = 0.8
+mute   = false
+volume = 0.8          # master; each sound has its own gain on top
 tick_while_running = false
 
 [theme]
-follow_omarchy = true    # hot-reloads on omarchy-theme-set
+follow_omarchy = true # and hot-reloads on omarchy-theme-set
+# accent = "#8FECD5"  # any explicit colour wins over the theme
 
 [dial]
-max_minutes = 59940          # 999 h
+max_minutes = 59940                            # 999 h; no hard ceiling
 presets     = [5, 10, 15, 25, 45, 60, 90, 120]
-idle_fps    = 10.0
+idle_fps    = 10.0                             # frame rate when nothing runs
 ```
+
+The shipped file at `install/config.toml` is both the commented template you
+get on first run *and* the one compiled into the binary, so the documented
+defaults and the real ones cannot drift.
 
 ### Theming
 
@@ -212,10 +237,19 @@ floating block in that file.
 ## Command line
 
 ```
-WINDOW   --size <WxH>          (placement is in the Hyprland rules)
-TIMER    --start <25m|90s|1h>   --until <HH:MM>   --page <clock|dial|presets>
-         --repeat <25m|25m/5m>  --rounds <N>
-DEBUG    --time-scale <N>            --test-sound <click|major|tick|chime>
+TIMER    --start <25m|90s|1h>    one-shot countdown
+         --hold  <25m>           armed and waiting; tap the centre to run
+         --until <HH:MM>         one-shot, ending at a wall-clock time
+         --repeat <25m|25m/5m>   goes round again
+         --rounds <N>            ...this many times, then stops
+         --page <clock|dial|presets>
+
+WINDOW   --size <WxH>            initial size only; placement is a window rule
+
+CONFIG   --config <PATH>         use this file as the user layer
+         --print-config          print the effective merged config and exit
+
+DEBUG    --time-scale <N>        --test-sound <click|major|tick|chime>
 ```
 
 ### One-shot or repeating
@@ -224,10 +258,11 @@ DEBUG    --time-scale <N>            --test-sound <click|major|tick|chime>
 stop. Only `--repeat` loops:
 
 ```bash
-kairos --start 25m                      # a normal timer
-kairos --until 14:30                     # ...ending at a wall-clock time
-kairos --repeat 25m                      # round and round until you tap it
-kairos --repeat 25m/5m --rounds 4        # four pomodoros, then stop
+kairos --start 25m                    # a normal timer
+kairos --hold 25m                     # armed; tap the centre when ready
+kairos --until 14:30                  # ...ending at a wall-clock time
+kairos --repeat 25m                   # round and round until you tap it
+kairos --repeat 25m/5m --rounds 4     # four pomodoros, then stop
 ```
 
 A **round** is one work segment plus the break after it, so `BREAK ·2/4` means
@@ -236,9 +271,9 @@ skipped — it exists to separate work sessions, and there is nothing after the
 last one. Each segment starts itself three seconds after the alarm; tapping
 during that handover gets you off the treadmill.
 
-`--time-scale 60` is the useful one: it walks **all four graduation densities
-and their crossfades in about 90 seconds** instead of an hour and a half. Ticks
-are suppressed above 4× so the speed-up does not become a machine gun.
+`--time-scale 60` is the useful one: it walks **every graduation density and
+its crossfade in about 90 seconds** instead of an hour and a half. Ticks are
+suppressed above 4× so the speed-up does not become a machine gun.
 
 A running timer is persisted to `~/.local/state/kairos/state.json` and resumed
 on restart. If it expired while kairos was down it only rings if that happened
@@ -275,7 +310,6 @@ Frame rate follows what is happening: continuous while anything moves,
 | `timer.rs` | State machine and the background driver thread. |
 | `audio.rs` | Procedural synthesis and the audio thread. |
 | `theme.rs` | Palette and Omarchy hot-reload. |
-| `hypr.rs` | Optional self-placement. |
 | `app.rs` | Carousel, gesture routing, repaint policy. |
 
 `cargo test` covers the scale geometry, the timer state machine, sound buffer

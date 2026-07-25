@@ -1,13 +1,18 @@
 # kairos — build and install
 #
-#   make              build (release)
-#   make check        fmt + clippy + tests
-#   make install      per-user:   ~/.local/bin, ~/.config/kairos
-#   make install-hypr Hyprland window rules (the recommended way to place it)
-#   make install-system  system-wide: /usr/local/bin, /etc/kairos   (needs root)
-#   make uninstall    remove a per-user install
-#   make run          build and run
-#   make demo         run at 60x so the rescale is visible in ~90 s
+#   make                 build (release)
+#   make check           fmt + clippy + tests
+#   make run             build and run
+#   make demo            run at 60x, so every graduation density is visible
+#                        in about 90 seconds instead of an hour and a half
+#
+#   make install         per-user:  ~/.local/bin, ~/.local/share, and a seeded
+#                        ~/.config/kairos/config.toml (never overwritten)
+#   make install-hypr    the window rules — where the window lands is the
+#                        compositor's business, not the app's
+#   make install-system  system-wide: /usr/local/bin, /etc/kairos  (needs root)
+#   make uninstall       remove a per-user install; leaves your config alone
+#   make clean           cargo clean
 #
 # Override paths as usual:  make install PREFIX=/opt/kairos
 
