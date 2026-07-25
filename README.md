@@ -1,29 +1,46 @@
 # kairos
 
-A touch focus timer built around a **rotating graduated dial** — a compass card
-that spins under a fixed index, clicking past minute and second graduations like
-a radio tuner, then counting back down through the range you selected.
+A focus timer whose dial is a graduated card that rotates under a fixed index,
+clicking past each graduation as you spin it.
 
 ![kairos](demo/kairos.gif)
 
-Built for a small always-on touchscreen (developed against a Corsair XENEON EDGE
-strip on Hyprland), but it is an ordinary resizable window and works anywhere.
+<!-- Photo of the timer on the XENEON EDGE goes here:
+![kairos on the XENEON EDGE](demo/edge.jpg)
+-->
 
-**It follows your Omarchy theme.** The palette comes from
-`~/.config/omarchy/current/theme/colors.toml` and reloads the moment you run
-`omarchy-theme-set` — no restart, nothing to configure. Without Omarchy it
-falls back to a built-in palette, and any colour can be pinned in the config.
+- **Set the time by spinning the card.** Drag the graduated ring and it turns
+  under the index at twelve o'clock; the reading is whatever sits under it.
+  Every graduation gives a detent click, majors a deeper one.
+- **Built for a touchscreen.** Each region owns one gesture — the ring spins,
+  the centre taps to start and holds to reset, everywhere else swipes between
+  pages. Targets are finger-sized, and the layout is derived from a single
+  measurement so it reads the same at 10 cm as across a full strip.
+- **Seconds to days.** 999 hours by default, with no hard ceiling. The card
+  coarsens as you wind — minutes, then five minutes, then hours — so the whole
+  range is a handful of turns while short timers keep second-level precision.
+- **Start, pause, adjust, reset.** Tap the centre to run or hold; a paused
+  timer can be re-dialled without losing the time already spent. Holding the
+  centre resets, with an arc that shows it coming.
+- **Repeats if you want one.** `--repeat 25m/5m --rounds 4` alternates work and
+  rest and stops after four. `--start` and `--until` are one-shot.
+- **Says when it is done.** A chime that repeats until dismissed, and a
+  full-window flash meant to be read from across a room.
+- **Follows your Omarchy theme.** Colours come from the current theme and
+  reload when you switch it — no restart. There is a built-in fallback, and any
+  colour can be pinned.
+- **One binary.** Fonts are embedded and every sound is synthesised at startup,
+  so there is nothing else to install. Where the window *lands* is a Hyprland
+  window rule, not something the app decides.
 
 ```
 make          # or: cargo build --release
 make install  # ~/.local/bin, plus a seeded config
+make install-hypr   # the window rule
 ```
 
-Single self-contained binary. Fonts are embedded and every sound is synthesised
-from arithmetic at startup, so there are no asset files to install.
-
-Where the window *lands* is deliberately not the app's business — that is a
-Hyprland window rule, installed with `make install-hypr`.
+Developed against a Corsair XENEON EDGE strip on Hyprland; it is an ordinary
+resizable window and runs anywhere.
 
 ---
 
