@@ -85,7 +85,11 @@ pub struct Snapshot {
     pub duration: f32,
     /// What the index should read, in seconds.
     pub remaining: f32,
+    /// The deadline of a *running* timer. `None` in every other phase — see
+    /// [`Snapshot::wall_end`] for the reading the caption actually draws.
     pub ends_at: Option<SystemTime>,
+    /// Seconds of countdown per real second; 1.0 outside `--time-scale`.
+    pub time_scale: f32,
     /// Seconds since the timer hit zero, for the flash animation.
     pub since_finish: f32,
     /// True while the rest half of a repeat is running.
@@ -109,6 +113,24 @@ impl Snapshot {
 }
 
 impl Snapshot {
+    /// Where the current reading lands on the wall clock.
+    ///
+    /// A running timer has a real deadline, fixed when it started. Anything
+    /// still on the dial — armed, or paused with the card live to the touch —
+    /// gets a *projection* from now instead, so winding the card moves the
+    /// answer to "if I start this, when am I free?" as you wind it. That is
+    /// recomputed on every read rather than stored, because it also has to
+    /// creep forward with the clock while nobody is touching anything.
+    pub fn wall_end(&self) -> Option<SystemTime> {
+        match self.phase {
+            Phase::Running => self.ends_at,
+            Phase::Armed | Phase::Paused if self.remaining > 0.0 => SystemTime::now().checked_add(
+                Duration::from_secs_f32(self.remaining / self.time_scale.max(0.01)),
+            ),
+            _ => None,
+        }
+    }
+
     /// 0.0 at the start of a run, 1.0 at the end. Monotonic, and unaffected by
     /// the card's rescaling — this is what the progress arc draws.
     pub fn progress(&self) -> f32 {
@@ -258,6 +280,7 @@ impl Core {
             duration: self.duration,
             remaining: self.remaining,
             ends_at: self.ends_at,
+            time_scale: self.time_scale,
             since_finish: self
                 .finished_at
                 .map(|t| t.elapsed().as_secs_f32())
@@ -950,6 +973,7 @@ mod tests {
             duration: 0.0,
             remaining: 0.0,
             ends_at: None,
+            time_scale: 1.0,
             since_finish: 0.0,
             resting: false,
             round: 0,
@@ -957,6 +981,62 @@ mod tests {
             repeating: false,
         };
         assert_eq!(s.progress(), 0.0, "must not divide by zero");
+    }
+
+    #[test]
+    fn a_selection_projects_an_end_time_before_it_starts() {
+        let t = timer();
+        assert_eq!(
+            t.snapshot().wall_end(),
+            None,
+            "nothing selected, nothing to land"
+        );
+
+        t.select(600.0);
+        let armed = t.snapshot();
+        assert_eq!(armed.phase, Phase::Armed);
+        let ten_min = armed.wall_end().expect("armed projects from now");
+        assert!(
+            (ten_min
+                .duration_since(SystemTime::now())
+                .unwrap()
+                .as_secs_f32()
+                - 600.0)
+                .abs()
+                < 2.0
+        );
+
+        // Winding the card moves the projection with it.
+        t.select(1800.0);
+        let half_hour = t.snapshot().wall_end().unwrap();
+        assert!(half_hour > ten_min, "a longer selection ends later");
+
+        // Running hands back the real deadline, not a fresh projection.
+        t.start();
+        let snap = t.snapshot();
+        assert_eq!(snap.wall_end(), snap.ends_at);
+
+        // Pausing drops the deadline but keeps answering the question.
+        t.pause();
+        let held = t.snapshot();
+        assert_eq!(held.ends_at, None);
+        assert!(held.wall_end().is_some(), "a held timer still projects");
+    }
+
+    #[test]
+    fn a_scaled_countdown_projects_in_real_time_not_dial_time() {
+        // --time-scale 60 burns an hour of dial in a minute of wall clock, and
+        // the caption is a wall clock reading.
+        let t = Timer::new(Audio::silent(), SoundConfig::default(), 60.0);
+        t.select(3600.0);
+        let secs = t
+            .snapshot()
+            .wall_end()
+            .unwrap()
+            .duration_since(SystemTime::now())
+            .unwrap()
+            .as_secs_f32();
+        assert!((secs - 60.0).abs() < 2.0, "expected ~60 s, got {secs}");
     }
 
     #[test]

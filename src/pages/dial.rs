@@ -513,20 +513,27 @@ impl DialPage {
             return;
         }
 
-        // Caption above: where this run lands on the wall clock.
-        if let Some(ends) = snap.ends_at {
-            if snap.phase == Phase::Running {
-                let dt: chrono::DateTime<chrono::Local> = ends.into();
-                paint::letterspaced(
-                    painter,
-                    Pos2::new(m.center.x, m.center.y - 0.155 * m.u),
-                    &paint::format_ends(dt, chrono::Local::now()),
-                    paint::med(m.caption_size()),
-                    alpha(p.dim, 0.9),
-                    m.caption_size() * 0.22,
-                    true,
-                );
-            }
+        // Caption above: where this run lands on the wall clock. Armed and
+        // paused get it too, recomputed each frame, so it answers "when would
+        // I be free?" while you are still winding the card — which is when the
+        // question is actually being asked. A projection is drawn fainter than
+        // a running timer's committed deadline.
+        if let Some(ends) = snap.wall_end() {
+            let dt: chrono::DateTime<chrono::Local> = ends.into();
+            let a = if snap.phase == Phase::Running {
+                0.9
+            } else {
+                0.55
+            };
+            paint::letterspaced(
+                painter,
+                Pos2::new(m.center.x, m.center.y - 0.155 * m.u),
+                &paint::format_ends(dt, chrono::Local::now()),
+                paint::med(m.caption_size()),
+                alpha(p.dim, a),
+                m.caption_size() * 0.22,
+                true,
+            );
         }
 
         // Status below. While the centre is held, say what is about to happen
