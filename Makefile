@@ -112,7 +112,7 @@ install-hypr:
 	@echo "wrote $(HYPRAPP)"
 	install -Dm755 install/apps/kairos-focus-bouncer.sh \
 	  $(DESTDIR)$(HYPRDIR)/apps/kairos-focus-bouncer.sh
-	@echo "wrote $(DESTDIR)$(HYPRDIR)/apps/kairos-focus-bouncer.sh (opt-in; see kairos.conf)"
+	@echo "wrote $(DESTDIR)$(HYPRDIR)/apps/kairos-focus-bouncer.sh (started by kairos.conf; comment out to disable)"
 	@if grep -qs 'apps/kairos.conf' "$(HYPRUSER)"; then \
 	  echo "already sourced from $(HYPRUSER)"; \
 	else \

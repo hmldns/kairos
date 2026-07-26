@@ -32,8 +32,22 @@ fi
 
 # socket2 emits one event per line: `activewindow>><class>,<title>`. React only
 # to kairos *gaining* focus, and bounce back to whatever held it before.
+#
+# The debounce is not politeness, it is a guard. `focuscurrentorlast` swaps with
+# the previous window — and if kairos is the *only* thing there is to focus, the
+# previous window is kairos, so the dispatch re-announces it and the bounce
+# feeds itself. Ignoring anything that follows our own dispatch too closely
+# turns that spin into a single wasted call.
+last=0
 socat -U - "UNIX-CONNECT:$sock" | while IFS= read -r line; do
     case "$line" in
-    activewindow'>>'kairos,*) hyprctl dispatch focuscurrentorlast >/dev/null ;;
+    activewindow'>>'kairos,*)
+        now=${EPOCHREALTIME/./}
+        if [ $(((now - last) / 1000)) -lt 400 ]; then
+            continue
+        fi
+        last=$now
+        hyprctl dispatch focuscurrentorlast >/dev/null
+        ;;
     esac
 done
