@@ -87,7 +87,6 @@ uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/share/applications/kairos.desktop
 	rm -f $(DESTDIR)$(PREFIX)/share/kairos/config.toml
 	rm -f $(DESTDIR)$(HYPRDIR)/apps/kairos.conf
-	rm -f $(DESTDIR)$(HYPRDIR)/apps/kairos-focus-bouncer.sh
 	@echo "left your config and saved state alone; remove by hand if you want:"
 	@echo "  $${XDG_CONFIG_HOME:-$(HOME)/.config}/kairos"
 	@echo "  $${XDG_STATE_HOME:-$(HOME)/.local/state}/kairos"
@@ -110,9 +109,6 @@ HYPRLINE := source = ~/.config/hypr/apps/kairos.conf
 install-hypr:
 	install -Dm644 install/apps/kairos.conf $(HYPRAPP)
 	@echo "wrote $(HYPRAPP)"
-	install -Dm755 install/apps/kairos-focus-bouncer.sh \
-	  $(DESTDIR)$(HYPRDIR)/apps/kairos-focus-bouncer.sh
-	@echo "wrote $(DESTDIR)$(HYPRDIR)/apps/kairos-focus-bouncer.sh (started by kairos.conf; comment out to disable)"
 	@if grep -qs 'apps/kairos.conf' "$(HYPRUSER)"; then \
 	  echo "already sourced from $(HYPRUSER)"; \
 	else \
