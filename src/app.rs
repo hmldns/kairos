@@ -24,24 +24,33 @@ const SLIDE_SPEED: f32 = 9.0;
 const SWIPE_FRACTION: f32 = 0.07;
 /// ...and be at least this much more horizontal than vertical.
 const SWIPE_RATIO: f32 = 1.3;
+/// How far a finger may wander and still be considered to have stayed put, in
+/// points.
+///
+/// One number, because three separate mechanisms have to agree on when a press
+/// stops being a tap: egui's click detection, the long-press-to-reset, and the
+/// swipe below. When they disagree, the gap between them is a gesture that
+/// nothing claims — which is a tap that silently does nothing.
+///
+/// egui defaults to 6, a *mouse's* worth of slop — about 1.3 mm on the EDGE. A
+/// finger rolls further than that just landing and letting go: the contact
+/// patch spreads on the way down and shrinks off-centre on the way up, and the
+/// reported position follows it.
+pub const TOUCH_SLOP: f32 = 24.0;
+
 /// How far the finger must travel before a press counts as a swipe *attempt*.
 ///
 /// Until this is passed the gesture is still potentially a tap, and the page
 /// underneath stays interactive. Treating the mere press as a swipe made every
 /// tap dead: `swipe_from` went `Some` on press, which marked the carousel as
 /// sliding, which made the page non-interactive — so the tap was never seen.
-const SWIPE_ACTIVATE: f32 = 8.0;
-
-/// How far a press may travel and still count as a tap, in points.
 ///
-/// egui defaults to 6, which is a *mouse's* worth of slop — about 1.3 mm on
-/// the EDGE. A finger rolls further than that just landing and letting go: the
-/// contact patch spreads on the way down and shrinks off-centre on the way up,
-/// and the reported position follows it. Past the threshold egui does not
-/// merely downgrade the click, it discards the pending one outright, so the
-/// centre button answered some taps and silently ignored others depending on
-/// how cleanly the finger came off.
-const TOUCH_CLICK_SLOP: f32 = 24.0;
+/// It must therefore sit *strictly past* [`TOUCH_SLOP`], never before it. At 8
+/// points — below the slop — the carousel engaged while a tap was still
+/// perfectly possible, took the page out of the interaction pass, and then
+/// failed to commit the swipe either, because that needs 7% of the width. The
+/// gesture fell between the two and nothing happened at all.
+const SWIPE_ACTIVATE: f32 = TOUCH_SLOP + 4.0;
 
 /// Retune egui's click detection from a mouse to a finger.
 ///
@@ -52,7 +61,7 @@ const TOUCH_CLICK_SLOP: f32 = 24.0;
 /// whole press, so a finger that genuinely travels still cannot end as a tap
 /// however it comes to rest.
 pub fn tune_for_touch(ctx: &egui::Context) {
-    ctx.options_mut(|o| o.input_options.max_click_dist = TOUCH_CLICK_SLOP);
+    ctx.options_mut(|o| o.input_options.max_click_dist = TOUCH_SLOP);
 }
 
 /// What the finger currently down is doing.
@@ -552,6 +561,41 @@ mod tests {
     }
 
     #[test]
+    fn a_roll_within_the_touch_slop_never_engages_the_carousel() {
+        // The second half of the missed-tap bug. Engaging takes the page out
+        // of the interaction pass, so egui's click — which is still perfectly
+        // valid at this distance — lands on a widget that no longer exists and
+        // is discarded. Meanwhile the swipe does not commit either, needing 7%
+        // of the width. Anything the click detector would still accept must
+        // therefore leave the carousel asleep.
+        for roll in [4.0_f32, 9.0, 16.0, TOUCH_SLOP] {
+            let mut g = Gesture::None;
+            g.step(true, Some(pos2(222.0, 225.0)), true, 1.0, W);
+            for i in 1..=6 {
+                let p = pos2(222.0 + roll * i as f32 / 6.0, 225.0 + roll * 0.2);
+                g.step(true, Some(p), true, 1.0, W);
+                assert!(
+                    !g.is_swiping(),
+                    "{roll}px of roll must leave the page taking taps"
+                );
+            }
+            let committed = g.step(false, Some(pos2(222.0 + roll, 225.0)), true, 1.0, W);
+            assert_eq!(committed, None, "{roll}px of roll must not change page");
+        }
+    }
+
+    #[test]
+    fn a_deliberate_swipe_still_commits() {
+        // ...and the threshold that protects the tap must not have priced the
+        // swipe out of reach: a real drag past it still turns the page.
+        let path: Vec<_> = (1..=8)
+            .map(|i| pos2(222.0 - (SWIPE_ACTIVATE + 4.0) * i as f32, 225.0))
+            .collect();
+        let (_, committed) = gesture(true, pos2(222.0, 225.0), &path);
+        assert_eq!(committed, Some(1));
+    }
+
+    #[test]
     fn a_vertical_drag_is_not_a_swipe() {
         let path: Vec<_> = (1..=12)
             .map(|i| pos2(224.0, 225.0 + i as f32 * 20.0))
@@ -563,8 +607,16 @@ mod tests {
     #[test]
     fn a_short_horizontal_flick_engages_but_does_not_commit() {
         // Past the activation distance, so the page follows the finger, but
-        // short of the commit fraction, so it springs back.
-        let path = [pos2(222.0 - 12.0, 225.0), pos2(222.0 - 14.0, 225.0)];
+        // short of the commit fraction, so it springs back. The two thresholds
+        // are independent, and raising the first one to clear the touch slop
+        // squeezed the gap between them — if it ever closes, a swipe commits
+        // the instant it engages and there is no peek-and-change-your-mind.
+        let d = SWIPE_ACTIVATE + 1.0;
+        assert!(
+            d < SWIPE_FRACTION * W,
+            "nothing engages without committing at {W}px wide"
+        );
+        let path = [pos2(222.0 - d + 1.0, 225.0), pos2(222.0 - d, 225.0)];
         let mut g = Gesture::None;
         g.step(true, Some(pos2(222.0, 225.0)), true, 1.0, W);
         for p in path {
@@ -572,7 +624,7 @@ mod tests {
         }
         assert!(
             g.is_swiping(),
-            "14px is past the {SWIPE_ACTIVATE}px activation"
+            "{d}px is past the {SWIPE_ACTIVATE}px activation"
         );
         assert!(g.follow(W).is_some());
         let committed = g.step(false, Some(path[1]), true, 1.0, W);

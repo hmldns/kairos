@@ -30,8 +30,9 @@ const LONG_PRESS: f32 = 0.75;
 /// just pressed *start* is alarming. The arc only appears once the press has
 /// clearly outlived an ordinary tap.
 const HOLD_GRACE: f32 = 0.22;
-/// A press that travels further than this (relative to `u`) is a drag, not a tap.
-const TAP_SLOP: f32 = 0.03;
+/// A press that travels further than [`crate::app::TOUCH_SLOP`] is a drag, not
+/// a tap. Measured in points rather than as a fraction of the window, because a
+/// finger is the same size whatever the window is doing.
 /// How long a preset takes to wind the card up.
 const WIND_SECS: f32 = 0.7;
 /// Fraction of the hub radius within which `atan2` is too unstable to trust.
@@ -215,7 +216,14 @@ impl DialPage {
         // Taken from egui's click detection, so it is immune to the frame
         // timing that broke the raw-input version.
         if tap.clicked() && !self.press_handled {
-            let on_target = pointer
+            // Judged from where the finger *landed*, not where it left. egui's
+            // tap rect is the square around the hub, so this is what keeps its
+            // corners from counting — but a tap belongs to the button it came
+            // down on, and a finger that rolls out over the boundary on the
+            // way up has still tapped the hub. Using the live position let the
+            // roll disown the press it had already committed to.
+            let target = self.press_at.map(|(_, p)| p).or(pointer);
+            let on_target = target
                 .map(|p| {
                     phase == Phase::Finished || super::region_at(dial_rect, p) == super::Region::Hub
                 })
@@ -248,7 +256,8 @@ impl DialPage {
         // empty dial should not pretend to be doing anything.
         self.hold = 0.0;
         if let Some((at, start)) = self.press_at {
-            let still = pointer.map(|p| (p - start).length()).unwrap_or(0.0) < TAP_SLOP * m.u;
+            let still =
+                pointer.map(|p| (p - start).length()).unwrap_or(0.0) < crate::app::TOUCH_SLOP;
             let on_hub = (start - m.center).length() <= m.r_hub;
             if !self.press_handled && on_hub && still && phase != Phase::Idle {
                 // Normalised across the *visible* part of the hold, so the arc
@@ -903,6 +912,37 @@ mod tests {
                 "a tap that rolled {roll} px must still start the timer"
             );
         }
+    }
+
+    #[test]
+    fn a_tap_that_rolls_off_the_hub_edge_still_counts() {
+        // Aim near the rim of the hub — where most people aim, because the
+        // digits are there — and let the finger roll outward on the way up,
+        // over the boundary into the ring. Judged from where it left, that is
+        // not a tap on the button; judged from where it landed, it plainly is.
+        let mut h = Harness::new();
+        h.frame(vec![]);
+        h.timer.select(1500.0);
+
+        let m = h.metrics();
+        let start = m.center + Vec2::new(m.r_hub * 0.9, 0.0);
+        let end = start + Vec2::new(crate::app::TOUCH_SLOP * 0.8, 0.0);
+        assert_eq!(
+            super::super::region_at(h.rect, end),
+            super::super::Region::Ring,
+            "the test is pointless unless the finger really left the hub"
+        );
+
+        h.press(start);
+        h.move_to(end);
+        h.release(end);
+        h.frame(vec![]);
+
+        assert_eq!(
+            h.timer.snapshot().phase,
+            crate::timer::Phase::Running,
+            "a tap that landed on the hub must count as one"
+        );
     }
 
     #[test]
