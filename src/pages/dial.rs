@@ -693,6 +693,7 @@ mod tests {
         fn new() -> Self {
             let ctx = egui::Context::default();
             crate::paint::install_fonts(&ctx);
+            crate::app::tune_for_touch(&ctx);
             Self {
                 ctx,
                 dial: DialPage::new(90),
@@ -874,6 +875,34 @@ mod tests {
             crate::timer::Phase::Running,
             "a single-frame tap on the hub must start the timer"
         );
+    }
+
+    #[test]
+    fn a_tap_that_rolls_under_the_finger_still_starts_the_timer() {
+        // A finger is not a mouse. It lands, spreads, and lets go somewhere
+        // other than where it touched down — several millimetres on a bad tap.
+        // egui's default tolerance is 6 points, and past it the pending click
+        // is not merely downgraded but discarded (`interaction.rs` clears
+        // `potential_click_id` the moment `could_any_button_be_click` goes
+        // false), so the centre button just silently does nothing.
+        for roll in [4.0_f32, 9.0, 16.0, 24.0] {
+            let mut h = Harness::new();
+            h.frame(vec![]);
+            h.timer.select(1500.0);
+
+            let c = h.metrics().center;
+            let off = Vec2::new(roll * 0.8, roll * 0.6);
+            h.press(c);
+            h.move_to(c + off);
+            h.release(c + off);
+            h.frame(vec![]);
+
+            assert_eq!(
+                h.timer.snapshot().phase,
+                crate::timer::Phase::Running,
+                "a tap that rolled {roll} px must still start the timer"
+            );
+        }
     }
 
     #[test]

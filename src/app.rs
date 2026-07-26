@@ -32,6 +32,29 @@ const SWIPE_RATIO: f32 = 1.3;
 /// sliding, which made the page non-interactive — so the tap was never seen.
 const SWIPE_ACTIVATE: f32 = 8.0;
 
+/// How far a press may travel and still count as a tap, in points.
+///
+/// egui defaults to 6, which is a *mouse's* worth of slop — about 1.3 mm on
+/// the EDGE. A finger rolls further than that just landing and letting go: the
+/// contact patch spreads on the way down and shrinks off-centre on the way up,
+/// and the reported position follows it. Past the threshold egui does not
+/// merely downgrade the click, it discards the pending one outright, so the
+/// centre button answered some taps and silently ignored others depending on
+/// how cleanly the finger came off.
+const TOUCH_CLICK_SLOP: f32 = 24.0;
+
+/// Retune egui's click detection from a mouse to a finger.
+///
+/// Nothing else blurs as a result. A spin is claimed by a drag-only widget,
+/// which egui hands over immediately without waiting on the click/drag
+/// decision; a page swipe is measured from raw pointer state, not from egui's
+/// notion of a drag; and `has_moved_too_much_for_a_click` is sticky across the
+/// whole press, so a finger that genuinely travels still cannot end as a tap
+/// however it comes to rest.
+pub fn tune_for_touch(ctx: &egui::Context) {
+    ctx.options_mut(|o| o.input_options.max_click_dist = TOUCH_CLICK_SLOP);
+}
+
 /// What the finger currently down is doing.
 ///
 /// **Classification happens once, at the press, and is never revisited until
@@ -160,6 +183,7 @@ pub struct KairosApp {
 impl KairosApp {
     pub fn new(cc: &eframe::CreationContext<'_>, cfg: Config, args: &Args) -> Self {
         paint::install_fonts(&cc.egui_ctx);
+        tune_for_touch(&cc.egui_ctx);
 
         let audio = Audio::new(cfg.sound.clone());
         let timer = Timer::new(audio.clone(), cfg.sound.clone(), args.time_scale);
