@@ -33,9 +33,9 @@ touchscreen at launch ship with it — `make install-hypr`.
   Where the window *lands* is a Hyprland window rule rather than something the
   app decides — the rule is shipped, in Omarchy's own per-app layout.
 
-<!-- Drop the photo at demo/edge.jpg and uncomment:
-![kairos on the XENEON EDGE](demo/edge.jpg)
--->
+![kairos on the XENEON EDGE](demo/on_edge.jpg)
+
+*Tiled on the strip alongside everything else there, armed at 39 minutes.*
 
 ```
 make          # or: cargo build --release
